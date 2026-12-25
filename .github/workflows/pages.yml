@@ -27,3 +27,16 @@ jobs:
           path: site
       - id: publish
         uses: actions/deploy-pages@v4
+      - name: Verify published pages and assets
+        env:
+          BASE: ${{ steps.publish.outputs.page_url }}
+        run: |
+          for app in customer partner admin; do
+            for file in site/$app/index.html site/$app/preview.js site/$app/assets/*; do
+              path=${file#site/}
+              path=${path%index.html}
+              curl -fsSL --retry 5 --retry-all-errors --max-time 20 "${BASE%/}/$path?version=$GITHUB_SHA" -o "$RUNNER_TEMP/online"
+              cmp "$file" "$RUNNER_TEMP/online"
+              echo "OK $path"
+            done
+          done
