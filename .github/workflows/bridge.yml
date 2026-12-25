@@ -1,0 +1,32 @@
+name: Kita GO integration deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release/**', '.github/workflows/bridge.yml']
+permissions:
+  contents: read
+concurrency:
+  group: integration
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify encrypted application delivery
+        run: |
+          test "$(wc -l < release/SHA256SUMS)" = 1
+          grep -Ex '[0-9a-f]{64}  release/bridge.tar.gz.gpg' release/SHA256SUMS
+          sha256sum --check release/SHA256SUMS
+          echo "$GITHUB_SHA" > release/revision
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integration
+          path: |
+            release/bridge.tar.gz.gpg
+            release/revision
+          retention-days: 14
+          if-no-files-found: error
